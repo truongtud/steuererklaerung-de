@@ -289,8 +289,14 @@ def test_html_ist_self_contained():
     eq(rc, 0)
     h = _html_text(outdir)
     for muster in ("http://", "https://", "//cdn", "<script src", "<link",
-                   " src=", " href=", "@import", "url("):
+                   " src=", "@import", "url("):
         missing(h, muster, "HTML muss ohne externe Ressourcen auskommen")
+    # href gibt es seit der Sprungnavigation — aber ausschließlich als Anker in
+    # dieselbe Seite oder als Verweis auf eine Datei, die derselbe Lauf erzeugt
+    # hat. Beides lädt nichts nach.
+    for ziel in re.findall(r'href="([^"]*)"', h):
+        assert ziel.startswith("#") or re.fullmatch(r"[\w.-]+\.html", ziel), \
+            f"href zeigt nach außen: {ziel!r}"
 
 
 @case
@@ -304,6 +310,97 @@ def test_html_skript_verschickt_nichts():
     for verboten in ("fetch(", "XMLHttpRequest", "navigator.sendBeacon",
                      "location.href", "window.open", "<form", "new Image("):
         missing(h, verboten, "das Dashboard darf nichts übertragen")
+
+
+@case
+def test_html_zeigt_das_ergebnis_ganz_oben():
+    """Erstattung oder Nachzahlung ist die Zahl, wegen der jemand die Datei
+    öffnet — sie stand vorher nur im Terminal, nicht im Dashboard."""
+    r = fixture()
+    r["ergebnis"] = {"art": "Erstattung", "betrag_absolut": "2090.46",
+                     "steuer_festsetzung_gesamt": "18211.72",
+                     "anrechenbare_betraege": {"summe": "20302.18"},
+                     "hinweis": "SCHÄTZUNG — keine verbindliche Festsetzung."}
+    rc, outdir, _o, _e = _export(r, formats=("html",))
+    eq(rc, 0)
+    h = _html_text(outdir)
+    contains(h, 'id="ergebnis"', "Ergebnisblock vorhanden")
+    contains(h, "2.090,46 €", "der Betrag selbst")
+    contains(h, "Erstattung", "die Art des Ergebnisses")
+    contains(h, "ergebnis gut", "Erstattung wird als gutes Ergebnis gekennzeichnet")
+    contains(h, "18.211,72", "Festsetzung als Einordnung")
+    # Der Ergebnisblock steht vor den Kennzahlen-Karten.
+    assert h.index('id="ergebnis"') < h.index('class="cards"'), "Ergebnis gehört nach oben"
+
+
+@case
+def test_html_nachzahlung_wird_anders_gekennzeichnet_als_erstattung():
+    r = fixture()
+    r["ergebnis"] = {"art": "Nachzahlung", "betrag_absolut": "1849.50"}
+    rc, outdir, _o, _e = _export(r, formats=("html",))
+    eq(rc, 0)
+    contains(_html_text(outdir), "ergebnis schlecht", "Nachzahlung eigene Kennzeichnung")
+
+
+@case
+def test_html_ohne_ergebnis_bleibt_der_block_weg():
+    """Ohne hinterlegten Tarif gibt es kein Ergebnis — dann darf dort auch
+    keine leere Karte stehen."""
+    r = fixture()
+    r.pop("ergebnis", None)
+    rc, outdir, _o, _e = _export(r, formats=("html",))
+    eq(rc, 0)
+    missing(_html_text(outdir), 'id="ergebnis"', "kein leerer Ergebnisblock")
+
+
+@case
+def test_html_mapping_ist_nach_anlage_gruppiert_und_formatiert():
+    r = fixture(elster_mapping=_mapping_mit_arten())
+    rc, outdir, _o, _e = _export(r, formats=("html",))
+    eq(rc, 0)
+    h = _html_text(outdir)
+    contains(h, "<summary>Anlage N", "Gruppe je Anlage")
+    contains(h, "<summary>Anlage KAP", "Gruppe je Anlage")
+    contains(h, "63.230,00 €", "Beträge im Mapping formatiert wie sonst auf der Seite")
+    missing(h, "<td>63230.00</td>", "kein Rohwert mehr in der Mapping-Tabelle")
+    contains(h, "Belege je Quelle", "Belegteil aufklappbar statt Trennzeile")
+    missing(h, "ab hier nur Belege", "die Trennzeile selbst wird nicht mehr gebraucht")
+
+
+@case
+def test_html_sprungmarken_und_querlink():
+    r = fixture()
+    r["ergebnis"] = {"art": "Erstattung", "betrag_absolut": "2090.46"}
+    rc, outdir, _o, _e = _export(r, formats=("html", "checkliste"))
+    eq(rc, 0)
+    h = _html_text(outdir)
+    for anker in ("#ergebnis", "#einkuenfte", "#krypto", "#elster", "#hinweise"):
+        contains(h, f'href="{anker}"', f"Sprungmarke {anker}")
+        contains(h, f'id="{anker[1:]}"', f"Ziel {anker}")
+    contains(h, 'href="elster_checkliste_2024.html"', "Verweis auf die Checkliste")
+    contains(_checkliste_text(outdir), 'href="taxreport_2024.html"', "und zurück")
+
+
+@case
+def test_keine_sprungmarke_ohne_ziel():
+    """Ohne hinterlegten Tarif entfällt der Ergebnisblock — dann darf auch die
+    Sprungmarke dorthin nicht stehen bleiben, sonst springt sie ins Leere."""
+    r = fixture()
+    r.pop("ergebnis", None)
+    rc, outdir, _o, _e = _export(r, formats=("html",))
+    eq(rc, 0)
+    h = _html_text(outdir)
+    missing(h, 'href="#ergebnis"', "Sprungmarke ohne Ziel")
+    contains(h, 'href="#elster"', "die übrigen Marken bleiben")
+
+
+@case
+def test_querlink_nur_wenn_die_datei_auch_erzeugt_wird():
+    """Ein Link auf eine Datei, die dieser Lauf gar nicht schreibt, wäre
+    schlechter als kein Link."""
+    rc, outdir, _o, _e = _export(fixture(), formats=("html",))
+    eq(rc, 0)
+    missing(_html_text(outdir), "elster_checkliste", "kein Verweis ins Leere")
 
 
 @case

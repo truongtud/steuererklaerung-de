@@ -5,6 +5,9 @@
 :root{color-scheme:dark light;
 --bg:#0b0f17;--panel:#131a26;--panel2:#1a2436;--line:#243044;
 --txt:#e6edf6;--mut:#8aa0bd;--acc:#4da3ff;--good:#3fd17a;--bad:#ff6b6b;--warn:#ffb454;}
+@media (prefers-color-scheme: light){:root{
+--bg:#f5f7fa;--panel:#ffffff;--panel2:#eef2f7;--line:#d5dce6;
+--txt:#111823;--mut:#5c6b80;--acc:#0b62c4;--good:#137a44;--bad:#b3261e;--warn:#8a5a00;}}
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;
 background:var(--bg);color:var(--txt);line-height:1.5}
 .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
@@ -17,6 +20,33 @@ h1{font-size:24px;margin:0}h2{font-size:17px;margin:28px 0 12px;color:var(--acc)
 .card .lbl{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 .card .val{font-size:22px;font-weight:600;margin-top:6px}
 .card .sub{color:var(--mut);font-size:12px;margin-top:4px}
+.sprungmarken{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;
+gap:16px;flex-wrap:wrap;padding:10px 0;margin-bottom:8px;border-bottom:1px solid var(--line);
+font-size:13px}
+.sprungmarken a{color:var(--mut);text-decoration:none}
+.sprungmarken a:hover{color:var(--acc)}
+.ergebnis{border:1px solid var(--line);border-left:5px solid var(--mut);
+border-radius:12px;background:var(--panel);padding:18px 20px;margin:18px 0 8px}
+.ergebnis.gut{border-left-color:var(--good)}
+.ergebnis.schlecht{border-left-color:var(--bad)}
+.ergebnis-art{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.ergebnis-betrag{font-size:34px;font-weight:700;line-height:1.2;margin:2px 0 6px;
+font-variant-numeric:tabular-nums}
+.ergebnis.gut .ergebnis-betrag{color:var(--good)}
+.ergebnis.schlecht .ergebnis-betrag{color:var(--bad)}
+.ergebnis-rechnung,.ergebnis-hinweis{color:var(--mut);font-size:13px}
+.ergebnis-hinweis{margin-top:6px}
+details.anlage,details.belege,details.krypto{background:var(--panel);
+border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+details.anlage>summary,details.belege>summary,details.krypto>summary{cursor:pointer;
+padding:10px 14px;font-weight:600;font-size:14px;display:flex;justify-content:space-between;
+gap:12px;align-items:baseline}
+details.belege>summary{font-weight:400;color:var(--mut)}
+details>summary .zaehler{font-weight:400;color:var(--mut);font-size:12px;white-space:nowrap}
+details.anlage table,details.belege table,details.krypto table{border-radius:0}
+.leer{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+padding:18px;color:var(--mut);font-size:14px}
+.querlink{display:inline-block;margin-top:8px;color:var(--acc);font-size:13px}
 table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden;font-size:14px}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
 th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase}
@@ -52,13 +82,20 @@ footer{margin-top:36px;color:var(--mut);font-size:12px;text-align:center}
   thead{display:table-header-group}
   .badge{border:1px solid #333;background:none !important}
   .badge.tax{color:#8a1414}.badge.free{color:#065f36}
-  button.erklaeren{display:none !important}
+  button.erklaeren,.sprungmarken,.querlink{display:none !important}
+  details:not([open])>*{display:block !important}
+  details>summary{list-style:none;font-weight:700}
+  details.anlage,details.belege,details.krypto{border:1px solid #9aa4b2}
   footer{color:#333}
 }
 </style></head><body><div class="wrap">
 <header><div><h1>Steuererklärung 2024</h1>
 <div class="muted">Beispiel Muster · Einzelveranlagung · erstellt 2026-09-02</div></div>
 <div class="muted">TaxReport · alle Anlagen + Krypto</div></header>
+
+<nav class="sprungmarken"><a href="#ergebnis">Ergebnis</a><a href="#einkuenfte">Einkünfte</a><a href="#krypto">Krypto</a><a href="#elster">ELSTER-Mapping</a><a href="#hinweise">Hinweise</a></nav>
+
+<section id="ergebnis" class="ergebnis gut"><div class="ergebnis-art">Erstattung (Schätzung)</div><div class="ergebnis-betrag">2.090,46 €</div><div class="ergebnis-rechnung">Festsetzung 18.211,72 € · bereits gezahlt/anrechenbar 20.302,18 €</div><div class="ergebnis-hinweis">SCHÄTZUNG — keine verbindliche Steuerfestsetzung. Vorauszahlungen, Günstigerprüfung, Progressionsvorbehalt und Kinderfreibeträge sind nicht berücksichtigt.</div></section>
 
 <div class="cards">
 <div class="card"><div class="lbl">Zu versteuerndes Einkommen</div><div class="val">66.192,00 €</div></div>
@@ -67,23 +104,26 @@ footer{margin-top:36px;color:var(--mut);font-size:12px;text-align:center}
 <div class="card"><div class="lbl">Krypto steuerfrei (&gt; 1 J.)</div><div class="val">10.759,00 €</div></div>
 </div>
 
-<h2>Einkünfte nach Anlagen</h2>
+<h2 id="einkuenfte">Einkünfte nach Anlagen</h2>
 <table><tr><th>Anlage</th><th>Einkünfte / Betrag</th></tr><tr><td>Anlage N — Nichtselbständige Arbeit</td><td>76.200,00 €</td></tr><tr><td>Anlage KAP — Kapitalerträge (nicht in der Summe — Abgeltungsteuer)</td><td>850,00 €</td></tr><tr><td>Anlage SO — Sonstige Einkünfte (Krypto)</td><td>1.282,00 €</td></tr><tr class="sum"><td>Summe der Einkünfte (ohne Anlage KAP)</td><td>77.482,00 €</td></tr></table>
 
-<h2>Krypto — Private Veräußerungsgeschäfte (§ 23 EStG)</h2>
+<h2 id="krypto">Krypto — Private Veräußerungsgeschäfte (§ 23 EStG)</h2>
 <div class="cards">
 <div class="card"><div class="lbl">Netto-Ergebnis § 23</div><div class="val">1.482,00 €</div></div>
 <div class="card"><div class="lbl">Freigrenze</div><div class="val">1.000,00 €</div><div class="sub">überschritten: ja</div></div>
 <div class="card"><div class="lbl">Staking § 22 Nr. 3</div><div class="val">700,00 €</div><div class="sub">Zufluss 700,00 €</div></div>
 
 </div>
+<details class="krypto" open><summary>Veräußerungen<span class="zaehler">2 Veräußerungen</span></summary>
 <table><tr><th>Asset</th><th>Menge</th><th>Anschaffung</th><th>Veräußerung</th><th>Haltedauer</th><th>Gewinn/Verlust</th><th>Status</th></tr><tr><td>BTC</td><td>0.4</td><td>2022-05-10</td><td>2024-03-15</td><td>675 T</td><td>10.759,00 €</td><td><span class="badge free">steuerfrei</span></td></tr><tr><td>ETH</td><td>1.5</td><td>2024-01-10</td><td>2024-08-01</td><td>204 T</td><td>1.482,00 €</td><td><span class="badge tax">steuerpfl.</span></td></tr></table>
+</details>
 
-<h2>ELSTER-Feld-Mapping (manuelle Eingabe)</h2>
-<table><tr><th>Anlage</th><th>Zeile</th><th>Bezeichnung</th><th>Wert</th></tr><tr><td>Hauptvordruck</td><td>—</td><td>Steuerjahr</td><td>2024</td></tr><tr><td>Hauptvordruck</td><td>Z. 8</td><td>Name</td><td>Beispiel Muster</td></tr><tr><td>Anlage N</td><td>Z. 6</td><td>Bruttoarbeitslohn (lt. Lohnsteuerbescheinigung Nr. 3)</td><td>78500.00</td></tr><tr><td>Anlage N</td><td>Z. 7</td><td>Einbehaltene Lohnsteuer</td><td>18420.00</td></tr><tr><td>Anlage N</td><td>Z. 8</td><td>Solidaritätszuschlag</td><td>0.00</td></tr><tr><td>Anlage N</td><td>Z. 9</td><td>Einbehaltene Kirchensteuer</td><td>1658.00</td></tr><tr><td>Anlage N</td><td>Z. 31 ff.</td><td>Werbungskosten (Summe)</td><td>2300.00</td></tr><tr><td>Anlage KAP</td><td>Z. 7</td><td>Kapitalerträge (ohne Steuerabzug bzw. lt. Steuerbescheinigung)</td><td>850.00</td></tr><tr><td>Anlage KAP</td><td>Z. 16/17</td><td>Sparer-Pauschbetrag (Antrag)</td><td>1000.00</td></tr><tr><td>Anlage KAP</td><td>Z. 37</td><td>Anrechenbare Kapitalertragsteuer</td><td>212.50</td></tr><tr><td>Anlage KAP</td><td>Z. 38</td><td>Einbehaltener Solidaritätszuschlag (Kapitalerträge)</td><td>11.68</td></tr><tr><td>Anlage SO</td><td>Z. 41–47</td><td>Private Veräußerungsgeschäfte § 23 — Gewinn/Verlust</td><td>1482.00</td></tr><tr><td>Anlage SO</td><td>Z. 41–47</td><td>davon steuerpflichtig (Freigrenze einmalig geprüft)</td><td>1482.00</td></tr><tr><td>Anlage SO</td><td>Z. 54–59</td><td>Festgestellter Verlustvortrag § 23 aus Vorjahren (Antrag auf Verrechnung)</td><td>900.00</td></tr><tr><td>Anlage SO</td><td>Z. 54–59</td><td>davon mit § 23-Gewinnen dieses Jahres verrechnet (§ 23 Abs. 3 Satz 8 EStG)</td><td>900.00</td></tr><tr><td>Anlage SO</td><td>Z. 54–59</td><td>verbleibender Verlustvortrag § 23 aus Vorjahren (Feststellung fortschreiben)</td><td>0.00</td></tr><tr><td>Anlage SO</td><td>Z. 10–13</td><td>Leistungen § 22 Nr. 3 (Staking/Lending u. a., Freigrenze 256 € auf die Gesamtsumme)</td><td>700.00</td></tr><tr><td>Anlage Vorsorgeaufwand</td><td>—</td><td>Basisversorgung: Rentenversicherung</td><td>14600.00</td></tr><tr><td>Anlage Vorsorgeaufwand</td><td>—</td><td>Kranken pflege basis: Krankenversicherung</td><td>3200.00</td></tr><tr><td>Anlage Vorsorgeaufwand</td><td>—</td><td>Kranken pflege basis: Pflegeversicherung</td><td>550.00</td></tr><tr><td>Anlage Vorsorgeaufwand</td><td>—</td><td>Sonstige: Arbeitslosenversicherung</td><td>1030.00</td></tr><tr><td>Anlage Vorsorgeaufwand</td><td>—</td><td>Arbeitgeberanteil steuerfrei</td><td>7300.00</td></tr><tr><td>Anlage Sonderausgaben</td><td>Z. 5–12</td><td>Spenden</td><td>240.00</td></tr></table>
+<h2 id="elster">ELSTER-Feld-Mapping (manuelle Eingabe)</h2>
+
+<details class="anlage" open><summary>Hauptvordruck<span class="zaehler">2 Zeilen</span></summary><table><tr><th>Zeile</th><th>Bezeichnung</th><th>Wert</th></tr><tr><td>—</td><td>Steuerjahr</td><td>2024</td></tr><tr><td>Z. 8</td><td>Name</td><td>Beispiel Muster</td></tr></table></details><details class="anlage" open><summary>Anlage N<span class="zaehler">5 Zeilen</span></summary><table><tr><th>Zeile</th><th>Bezeichnung</th><th>Wert</th></tr><tr><td>Z. 6</td><td>Bruttoarbeitslohn (lt. Lohnsteuerbescheinigung Nr. 3)</td><td>78.500,00 €</td></tr><tr><td>Z. 7</td><td>Einbehaltene Lohnsteuer</td><td>18.420,00 €</td></tr><tr><td>Z. 8</td><td>Solidaritätszuschlag</td><td>0,00 €</td></tr><tr><td>Z. 9</td><td>Einbehaltene Kirchensteuer</td><td>1.658,00 €</td></tr><tr><td>Z. 31 ff.</td><td>Werbungskosten (Summe)</td><td>2.300,00 €</td></tr></table></details><details class="anlage" open><summary>Anlage KAP<span class="zaehler">4 Zeilen</span></summary><table><tr><th>Zeile</th><th>Bezeichnung</th><th>Wert</th></tr><tr><td>Z. 7</td><td>Kapitalerträge (ohne Steuerabzug bzw. lt. Steuerbescheinigung)</td><td>850,00 €</td></tr><tr><td>Z. 16/17</td><td>Sparer-Pauschbetrag (Antrag)</td><td>1.000,00 €</td></tr><tr><td>Z. 37</td><td>Anrechenbare Kapitalertragsteuer</td><td>212,50 €</td></tr><tr><td>Z. 38</td><td>Einbehaltener Solidaritätszuschlag (Kapitalerträge)</td><td>11,68 €</td></tr></table></details><details class="anlage" open><summary>Anlage SO<span class="zaehler">6 Zeilen</span></summary><table><tr><th>Zeile</th><th>Bezeichnung</th><th>Wert</th></tr><tr><td>Z. 41–47</td><td>Private Veräußerungsgeschäfte § 23 — Gewinn/Verlust</td><td>1.482,00 €</td></tr><tr><td>Z. 41–47</td><td>davon steuerpflichtig (Freigrenze einmalig geprüft)</td><td>1.482,00 €</td></tr><tr><td>Z. 54–59</td><td>Festgestellter Verlustvortrag § 23 aus Vorjahren (Antrag auf Verrechnung)</td><td>900,00 €</td></tr><tr><td>Z. 54–59</td><td>davon mit § 23-Gewinnen dieses Jahres verrechnet (§ 23 Abs. 3 Satz 8 EStG)</td><td>900,00 €</td></tr><tr><td>Z. 54–59</td><td>verbleibender Verlustvortrag § 23 aus Vorjahren (Feststellung fortschreiben)</td><td>0,00 €</td></tr><tr><td>Z. 10–13</td><td>Leistungen § 22 Nr. 3 (Staking/Lending u. a., Freigrenze 256 € auf die Gesamtsumme)</td><td>700,00 €</td></tr></table></details><details class="anlage" open><summary>Anlage Vorsorgeaufwand<span class="zaehler">5 Zeilen</span></summary><table><tr><th>Zeile</th><th>Bezeichnung</th><th>Wert</th></tr><tr><td>—</td><td>Basisversorgung: Rentenversicherung</td><td>14.600,00 €</td></tr><tr><td>—</td><td>Kranken pflege basis: Krankenversicherung</td><td>3.200,00 €</td></tr><tr><td>—</td><td>Kranken pflege basis: Pflegeversicherung</td><td>550,00 €</td></tr><tr><td>—</td><td>Sonstige: Arbeitslosenversicherung</td><td>1.030,00 €</td></tr><tr><td>—</td><td>Arbeitgeberanteil steuerfrei</td><td>7.300,00 €</td></tr></table></details><details class="anlage" open><summary>Anlage Sonderausgaben<span class="zaehler">1 Zeile</span></summary><table><tr><th>Zeile</th><th>Bezeichnung</th><th>Wert</th></tr><tr><td>Z. 5–12</td><td>Spenden</td><td>240,00 €</td></tr></table></details>
 
 <div class="note"><strong>Was diese Schätzung nicht enthält</strong><p>Gesamtbild: <strong>keine gerichtete Abweichung erkennbar</strong>. Die Richtung sagt, wie die ausgewiesene Steuer vom tatsächlichen Ergebnis abweichen dürfte.</p><table><thead><tr><th>Posten</th><th>Wirkung auf die Steuer</th><th>Größenordnung</th><th>Fundstelle</th></tr></thead><tbody><tr><td>Kürzung des Vorsorge-Höchstbetrags für Beamte und Versorgungsanwärter nicht gerechnet</td><td class="r">offen</td><td>nur bei diesem Personenkreis; sonst ohne Wirkung</td><td>§ 10 Abs. 3 Satz 3 EStG</td></tr><tr><td>Geleistete Vorauszahlungen nicht angerechnet</td><td class="r">offen</td><td>in Höhe der tatsächlich geleisteten Vorauszahlungen</td><td>§ 37 EStG</td></tr></tbody></table></div>
-<div class="note"><strong>Wichtige Hinweise</strong><ul><li>Dies ist KEINE Steuerberatung und keine verbindliche Steuerberechnung. <button type="button" class="erklaeren" data-frage="Erkläre mir bitte diesen Hinweis aus meiner Steuererklärung 2024 (erstellt mit dem Skill „Steuererklärung Deutschland“) in einfachen Worten: Was bedeutet er für mich, was muss ich prüfen oder tun, und auf welche Vorschrift stützt er sich?
+<div class="note" id="hinweise"><strong>Wichtige Hinweise</strong><ul><li>Dies ist KEINE Steuerberatung und keine verbindliche Steuerberechnung. <button type="button" class="erklaeren" data-frage="Erkläre mir bitte diesen Hinweis aus meiner Steuererklärung 2024 (erstellt mit dem Skill „Steuererklärung Deutschland“) in einfachen Worten: Was bedeutet er für mich, was muss ich prüfen oder tun, und auf welche Vorschrift stützt er sich?
 
 Dies ist KEINE Steuerberatung und keine verbindliche Steuerberechnung." title="Hinweis samt Frage in die Zwischenablage — zum Einfügen in deine Claude-Sitzung. Es wird nichts verschickt.">Für Claude kopieren</button></li><li>Die Schätzung nutzt den § 32a-Tarif und vereinfachte Annahmen (keine Kinderfreibeträge im Tarif, keine zumutbare Belastung bei außergewöhnlichen Belastungen, keine Vorauszahlungen). <button type="button" class="erklaeren" data-frage="Erkläre mir bitte diesen Hinweis aus meiner Steuererklärung 2024 (erstellt mit dem Skill „Steuererklärung Deutschland“) in einfachen Worten: Was bedeutet er für mich, was muss ich prüfen oder tun, und auf welche Vorschrift stützt er sich?
 

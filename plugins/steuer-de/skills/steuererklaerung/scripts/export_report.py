@@ -185,6 +185,73 @@ ERKLAER_PROMPT = (
     "Vorschrift stützt er sich?\n\n{text}")
 
 
+def mapping_anzeige(wert) -> str:
+    """Betrag einer Mapping-Zeile lesbar — '78500.00' wird '78.500,00 €'.
+
+    Bisher stand im Mapping des Dashboards der Rohwert, während jede andere
+    Zahl derselben Seite formatiert war. Nicht-Beträge (Steuerjahr, Name,
+    Datum) bleiben unverändert; ein leerer oder unlesbarer Wert wird '—', damit
+    nirgends 'None' steht.
+    """
+    s = _s(wert).strip()
+    if not s:
+        return "—"
+    return checklisten_wert(s)[0]
+
+
+def _mapping_gruppen(zeilen):
+    """(Eintragen nach Anlage gruppiert, Belegzeilen) — Reihenfolge bleibt.
+
+    Gruppiert wird über eine Liste statt über ein dict-Lookup nach Namen: die
+    Anlagenbezeichnung stammt aus dem Report, und ein Name wie '__proto__'
+    soll hier so wenig anrichten können wie in der Checkliste.
+    """
+    gruppen: list = []
+    belege: list = []
+    for z in zeilen:
+        art = z.get("art")
+        if art == "trenner":
+            continue
+        if art not in (None, "eintragen"):
+            belege.append(z)
+            continue
+        anlage = _s(z.get("anlage")) or "—"
+        for name, sammlung in gruppen:
+            if name == anlage:
+                sammlung.append(z)
+                break
+        else:
+            gruppen.append((anlage, [z]))
+    return gruppen, belege
+
+
+def ergebnis_block(report: dict) -> str:
+    """Die Kernaussage ganz oben: Erstattung oder Nachzahlung.
+
+    Genau diese Zahl ist der Grund, aus dem jemand die Datei öffnet — sie stand
+    bisher nur im Terminal, nicht im Dashboard.
+    """
+    erg = _dict(report.get("ergebnis"))
+    art = _s(erg.get("art")).strip()
+    betrag = erg.get("betrag_absolut")
+    if not art or betrag in (None, ""):
+        return ""
+    klasse = {"Erstattung": "gut", "Nachzahlung": "schlecht"}.get(art, "neutral")
+    festsetzung = erg.get("steuer_festsetzung_gesamt")
+    anrechenbar = _g(erg, "anrechenbare_betraege", "summe", default=None)
+    zeile = ""
+    if festsetzung not in (None, "") and anrechenbar not in (None, ""):
+        zeile = (f'<div class="ergebnis-rechnung">Festsetzung '
+                 f"{esc(fmt_eur(festsetzung))} · bereits gezahlt/anrechenbar "
+                 f"{esc(fmt_eur(anrechenbar))}</div>")
+    hinweis = _s(erg.get("hinweis"))
+    hinweis_html = f'<div class="ergebnis-hinweis">{esc(hinweis)}</div>' if hinweis else ""
+    return (f'<section id="ergebnis" class="ergebnis {klasse}">'
+            f'<div class="ergebnis-art">{esc(art)} (Schätzung)</div>'
+            f'<div class="ergebnis-betrag">{esc(fmt_eur(betrag))}</div>'
+            f"{zeile}{hinweis_html}</section>")
+
+
 def hinweis_liste(texte, jahr) -> str:
     """<li>-Liste mit einer „Für Claude kopieren"-Schaltfläche je Hinweis."""
     if not texte:
@@ -289,7 +356,9 @@ def summe_einkuenfte(report: dict) -> Decimal:
 
 
 # ---------------------------------------------------------------- HTML --------
-def render_html(report: dict) -> str:
+def render_html(report: dict, checkliste_datei=None) -> str:
+    """Dashboard. `checkliste_datei` verlinkt die interaktive Checkliste, wenn
+    sie im selben Lauf erzeugt wurde — sonst zeigt der Link ins Leere."""
     report = _dict(report)
     meta = _dict(report.get("meta"))
     a = _dict(report.get("anlagen"))
@@ -326,13 +395,38 @@ def render_html(report: dict) -> str:
     if not disp_rows:
         disp_rows = row(["—", "", "", "", "", "", "keine Veräußerungen"])
 
-    # ELSTER-Mapping — alle gelieferten Zeilen, kein festes Set
-    el_rows = ""
-    for e in elster_rows(report):
-        el_rows += row([esc(e.get("anlage")), esc(e.get("zeile")),
-                        esc(e.get("bezeichnung")), esc(e.get("wert"))])
-    if not el_rows:
-        el_rows = row(["—", "", "keine Mapping-Zeilen im Report", ""])
+    # ELSTER-Mapping — nach Anlage gruppiert, in der Reihenfolge, in der die
+    # Formulare ausgefüllt werden. Belege stehen aufklappbar darunter statt nur
+    # hinter einer Textzeile: wer von oben nach unten abtippt, soll gar nicht
+    # erst in den Belegteil geraten.
+    el_gruppen, el_belege = _mapping_gruppen(elster_rows(report))
+    el_html = ""
+    for anlage, zeilen in el_gruppen:
+        el_zeilen = "".join(
+            row([esc(z.get("zeile")), esc(z.get("bezeichnung")),
+                 esc(mapping_anzeige(z.get("wert")))], cls="")
+            for z in zeilen)
+        el_html += (
+            f'<details class="anlage" open><summary>{esc(anlage)}'
+            f'<span class="zaehler">{len(zeilen)} '
+            f'{"Zeile" if len(zeilen) == 1 else "Zeilen"}</span></summary>'
+            f'<table>{row(["Zeile", "Bezeichnung", "Wert"], header=True)}'
+            f"{el_zeilen}</table></details>")
+    if not el_gruppen:
+        el_html = ('<div class="leer">Keine einzutragenden Zeilen in diesem '
+                   "Report.</div>")
+    if el_belege:
+        beleg_zeilen = "".join(
+            row([esc(z.get("anlage")), esc(z.get("zeile")), esc(z.get("bezeichnung")),
+                 esc(mapping_anzeige(z.get("wert")))])
+            for z in el_belege)
+        el_html += (
+            f'<details class="belege"><summary>Belege je Quelle '
+            f'<span class="zaehler">{len(el_belege)} '
+            f'{"Zeile" if len(el_belege) == 1 else "Zeilen"} — nicht eintragen'
+            f'</span></summary><table>'
+            f'{row(["Anlage", "Zeile", "Bezeichnung", "Wert"], header=True)}'
+            f"{beleg_zeilen}</table></details>")
 
     # Anlagen-Übersicht inkl. Zwischensumme (KAP ist bewusst nicht Teil der Summe)
     anlagen_rows = ""
@@ -343,6 +437,22 @@ def render_html(report: dict) -> str:
             anlagen_rows += row([esc(label), esc(fmt_eur(val))])
     anlagen_rows += row([esc("Summe der Einkünfte (ohne Anlage KAP)"),
                          esc(fmt_eur(summe_einkuenfte(report)))], cls="sum")
+
+    ergebnis_html = ergebnis_block(report)
+    _disp_n = len([d for d in _list(p23.get("disposals")) if isinstance(d, dict)])
+    disp_anzahl = f"{_disp_n} {'Veräußerung' if _disp_n == 1 else 'Veräußerungen'}"
+    # Nur Ziele anbieten, die es auf dieser Seite auch gibt: ohne hinterlegten
+    # Tarif entfällt der Ergebnisblock, und ein Sprung ins Leere ist ärgerlicher
+    # als ein fehlender Link.
+    sprungmarken = "".join(
+        f'<a href="#{ziel}">{esc(text)}</a>'
+        for ziel, text in (("ergebnis", "Ergebnis"), ("einkuenfte", "Einkünfte"),
+                           ("krypto", "Krypto"), ("elster", "ELSTER-Mapping"),
+                           ("hinweise", "Hinweise"))
+        if ziel != "ergebnis" or ergebnis_html)
+    checkliste_link = (
+        f'<a class="querlink" href="{esc(checkliste_datei)}">→ dieselben Zeilen '
+        f"interaktiv zum Abhaken (ELSTER-Checkliste)</a>" if checkliste_datei else "")
 
     disclaimer, hinweise = report_texte(report)
     disc_html = hinweis_liste(disclaimer, meta.get("steuerjahr"))
@@ -391,6 +501,9 @@ def render_html(report: dict) -> str:
 :root{{color-scheme:dark light;
 --bg:#0b0f17;--panel:#131a26;--panel2:#1a2436;--line:#243044;
 --txt:#e6edf6;--mut:#8aa0bd;--acc:#4da3ff;--good:#3fd17a;--bad:#ff6b6b;--warn:#ffb454;}}
+@media (prefers-color-scheme: light){{:root{{
+--bg:#f5f7fa;--panel:#ffffff;--panel2:#eef2f7;--line:#d5dce6;
+--txt:#111823;--mut:#5c6b80;--acc:#0b62c4;--good:#137a44;--bad:#b3261e;--warn:#8a5a00;}}}}
 *{{box-sizing:border-box}}body{{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;
 background:var(--bg);color:var(--txt);line-height:1.5}}
 .wrap{{max-width:1080px;margin:0 auto;padding:28px 20px 60px}}
@@ -403,6 +516,33 @@ h1{{font-size:24px;margin:0}}h2{{font-size:17px;margin:28px 0 12px;color:var(--a
 .card .lbl{{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}}
 .card .val{{font-size:22px;font-weight:600;margin-top:6px}}
 .card .sub{{color:var(--mut);font-size:12px;margin-top:4px}}
+.sprungmarken{{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;
+gap:16px;flex-wrap:wrap;padding:10px 0;margin-bottom:8px;border-bottom:1px solid var(--line);
+font-size:13px}}
+.sprungmarken a{{color:var(--mut);text-decoration:none}}
+.sprungmarken a:hover{{color:var(--acc)}}
+.ergebnis{{border:1px solid var(--line);border-left:5px solid var(--mut);
+border-radius:12px;background:var(--panel);padding:18px 20px;margin:18px 0 8px}}
+.ergebnis.gut{{border-left-color:var(--good)}}
+.ergebnis.schlecht{{border-left-color:var(--bad)}}
+.ergebnis-art{{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}}
+.ergebnis-betrag{{font-size:34px;font-weight:700;line-height:1.2;margin:2px 0 6px;
+font-variant-numeric:tabular-nums}}
+.ergebnis.gut .ergebnis-betrag{{color:var(--good)}}
+.ergebnis.schlecht .ergebnis-betrag{{color:var(--bad)}}
+.ergebnis-rechnung,.ergebnis-hinweis{{color:var(--mut);font-size:13px}}
+.ergebnis-hinweis{{margin-top:6px}}
+details.anlage,details.belege,details.krypto{{background:var(--panel);
+border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}}
+details.anlage>summary,details.belege>summary,details.krypto>summary{{cursor:pointer;
+padding:10px 14px;font-weight:600;font-size:14px;display:flex;justify-content:space-between;
+gap:12px;align-items:baseline}}
+details.belege>summary{{font-weight:400;color:var(--mut)}}
+details>summary .zaehler{{font-weight:400;color:var(--mut);font-size:12px;white-space:nowrap}}
+details.anlage table,details.belege table,details.krypto table{{border-radius:0}}
+.leer{{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+padding:18px;color:var(--mut);font-size:14px}}
+.querlink{{display:inline-block;margin-top:8px;color:var(--acc);font-size:13px}}
 table{{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden;font-size:14px}}
 th,td{{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}}
 th{{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase}}
@@ -438,13 +578,20 @@ footer{{margin-top:36px;color:var(--mut);font-size:12px;text-align:center}}
   thead{{display:table-header-group}}
   .badge{{border:1px solid #333;background:none !important}}
   .badge.tax{{color:#8a1414}}.badge.free{{color:#065f36}}
-  button.erklaeren{{display:none !important}}
+  button.erklaeren,.sprungmarken,.querlink{{display:none !important}}
+  details:not([open])>*{{display:block !important}}
+  details>summary{{list-style:none;font-weight:700}}
+  details.anlage,details.belege,details.krypto{{border:1px solid #9aa4b2}}
   footer{{color:#333}}
 }}
 </style></head><body><div class="wrap">
 <header><div><h1>Steuererklärung {year}</h1>
 <div class="muted">{name} · {html.escape(_s(meta.get("veranlagung")))} · erstellt {html.escape(_s(meta.get("erstellt"))[:10])}</div></div>
 <div class="muted">TaxReport · alle Anlagen + Krypto</div></header>
+
+<nav class="sprungmarken">{sprungmarken}</nav>
+
+{ergebnis_html}
 
 <div class="cards">
 {card("Zu versteuerndes Einkommen", fmt_eur(b.get("zu_versteuerndes_einkommen")))}
@@ -453,23 +600,26 @@ footer{{margin-top:36px;color:var(--mut);font-size:12px;text-align:center}}
 {card("Krypto steuerfrei (> 1 J.)", fmt_eur(p23.get("summe_steuerfrei_gt_1_jahr_eur")))}
 </div>
 
-<h2>Einkünfte nach Anlagen</h2>
+<h2 id="einkuenfte">Einkünfte nach Anlagen</h2>
 <table>{row(["Anlage", "Einkünfte / Betrag"], header=True)}{anlagen_rows}</table>
 
-<h2>Krypto — Private Veräußerungsgeschäfte (§ 23 EStG)</h2>
+<h2 id="krypto">Krypto — Private Veräußerungsgeschäfte (§ 23 EStG)</h2>
 <div class="cards">
 {card("Netto-Ergebnis § 23", fmt_eur(p23.get("netto_ergebnis_eur")))}
 {card("Freigrenze", fmt_eur(p23.get("freigrenze_eur")), "überschritten: " + ("ja" if p23.get("freigrenze_ueberschritten") else "nein"))}
 {card("Staking § 22 Nr. 3", fmt_eur(p22.get("steuerpflichtig_eur")), "Zufluss " + fmt_eur(p22.get("summe_zufluesse_eur")))}
 {extra_cards}
 </div>
+<details class="krypto" open><summary>Veräußerungen<span class="zaehler">{disp_anzahl}</span></summary>
 <table>{row(["Asset", "Menge", "Anschaffung", "Veräußerung", "Haltedauer", "Gewinn/Verlust", "Status"], header=True)}{disp_rows}</table>
+</details>
 
-<h2>ELSTER-Feld-Mapping (manuelle Eingabe)</h2>
-<table>{row(["Anlage", "Zeile", "Bezeichnung", "Wert"], header=True)}{el_rows}</table>
+<h2 id="elster">ELSTER-Feld-Mapping (manuelle Eingabe)</h2>
+{checkliste_link}
+{el_html}
 
 {unsicher_block}
-<div class="note"><strong>Wichtige Hinweise</strong><ul>{disc_html}</ul></div>
+<div class="note" id="hinweise"><strong>Wichtige Hinweise</strong><ul>{disc_html}</ul></div>
 {hinweis_block}
 <footer>Erstellt mit dem Skill „Steuererklärung Deutschland“ · keine Steuerberatung · Endkontrolle durch Steuerberater</footer>
 </div>
@@ -513,7 +663,7 @@ def checklisten_wert(wert) -> tuple[str, str]:
     return s, s
 
 
-def render_checkliste(report: dict) -> str:
+def render_checkliste(report: dict, dashboard_datei=None) -> str:
     """Dieselben Zeilen wie das ELSTER-Mapping, aber zum Abhaken statt Abtippen.
 
     Nur 'eintragen'-Zeilen bekommen eine Checkbox — das sind laut
@@ -575,6 +725,10 @@ def render_checkliste(report: dict) -> str:
                    _s(r.get("wert")), *checklisten_wert(r.get("wert")))))
          for r in eintragen],
         ensure_ascii=False).replace("<", "\\u003c")
+
+    dashboard_link = (
+        f'<a class="querlink" href="{esc(dashboard_datei)}">→ zum vollständigen '
+        f"Report (Kennzahlen, Krypto, Unsicherheiten)</a>" if dashboard_datei else "")
 
     disclaimer, hinweise = report_texte(report)
     disc_html = hinweis_liste(disclaimer, meta.get("steuerjahr"))
@@ -651,6 +805,7 @@ button.erklaeren.ok{{border-color:var(--good);color:var(--good)}}
 button.erklaeren.fehler{{border-color:var(--bad);color:var(--bad)}}
 .kopiermarke{{display:inline-block;margin-right:6px;padding:1px 6px;border:1px dashed var(--bad);border-radius:6px;background:var(--panel2);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:pre-wrap;user-select:all}}
 footer{{margin-top:36px;color:var(--mut);font-size:12px;text-align:center}}
+.querlink{{display:inline-block;margin-top:8px;color:var(--acc);font-size:13px}}
 .nur-offen tr.erledigt,.nur-offen section.fertig{{display:none}}
 @media print{{
   :root{{--bg:#fff;--panel:#fff;--panel2:#f2f4f8;--line:#9aa4b2;--txt:#000;--mut:#333;
@@ -670,7 +825,8 @@ footer{{margin-top:36px;color:var(--mut);font-size:12px;text-align:center}}
 <header><h1>ELSTER-Checkliste {year}</h1>
 <div class="muted">{name} · zum Abhaken beim Abtippen in Mein ELSTER. Der Status bleibt nur in
 diesem Browser (localStorage), nirgends sonst. <strong>Kopieren</strong> übernimmt den Betrag
-in deutscher Schreibweise mit Dezimalkomma — genau so, wie ihn das ELSTER-Feld erwartet.</div></header>
+in deutscher Schreibweise mit Dezimalkomma — genau so, wie ihn das ELSTER-Feld erwartet.</div>
+{dashboard_link}</header>
 
 <div class="fortschritt">
   <div class="balken"><div class="balken-fuellung" id="balken-fuellung"></div></div>
@@ -1238,10 +1394,16 @@ def main(argv=None) -> int:
         for p in pfade:
             print(f"Erstellt: {p}")  # sofort, nicht erst am Ende
 
+    # Gegenseitige Verweise nur, wenn die andere Datei in DIESEM Lauf entsteht —
+    # ein Link auf eine Datei, die es nicht gibt, ist schlechter als keiner.
+    checkliste_name = (f"elster_checkliste_{year}.html"
+                       if "checkliste" in args.formats else None)
+    dashboard_name = f"taxreport_{year}.html" if "html" in args.formats else None
+
     if "html" in args.formats:
         try:
             p = outdir / f"taxreport_{year}.html"
-            p.write_text(render_html(report), encoding="utf-8")
+            p.write_text(render_html(report, checkliste_name), encoding="utf-8")
             melde(p)
         except Exception as e:
             fehler.append(f"HTML: {e.__class__.__name__}: {e}")
@@ -1272,7 +1434,7 @@ def main(argv=None) -> int:
     if "checkliste" in args.formats:
         try:
             p = outdir / f"elster_checkliste_{year}.html"
-            p.write_text(render_checkliste(report), encoding="utf-8")
+            p.write_text(render_checkliste(report, dashboard_name), encoding="utf-8")
             melde(p)
         except Exception as e:
             fehler.append(f"CHECKLISTE: {e.__class__.__name__}: {e}")
