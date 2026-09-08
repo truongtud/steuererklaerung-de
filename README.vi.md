@@ -33,27 +33,31 @@ Hỗ trợ các năm tính thuế **2022–2026**, chỉ luật thuế Đức.
 
 ## 2. Ba cách dùng — chọn cách hợp với bạn
 
-Chỗ hay nhầm nhất là **menu `/` ở hai nơi không giống nhau**. Claude Desktop cũng có menu
-`/` — nhưng nó liệt kê **những skill bạn đã tải lên**, chứ không phải các lệnh của plugin.
-Sau khi tải skill lên (cách B), bạn gõ `/steuererklaerung` ngay trong Desktop, hoặc chỉ cần
-nói bằng lời thường.
+Cùng một plugin, khác nhau chỉ ở **cách đưa nó vào Claude**:
 
-Cái **chỉ** Claude Code mới có là **bộ lệnh của plugin**: `/plugin ...` để cài và cập nhật,
-cùng năm lệnh phụ đi kèm plugin — `/einstieg`, `/bescheid-pruefen`, `/krypto-check`,
-`/steuer-pruefen`, `/broker-profil`.
+- **Claude Code** — gõ hai lệnh `/plugin ...`.
+- **Claude Desktop và claude.ai (cửa sổ chat thường)** — không có lệnh `/plugin`, nhưng có
+  nút: thêm chính repo này làm *marketplace* rồi bấm cài. Cần **gói trả phí** (Pro, Max,
+  Team, Enterprise).
+- **Gói Free** — không cài được plugin, nhưng vẫn **tải Skill lên** dạng file ZIP được.
 
-| | **A. Claude Code + plugin** | **B. Claude Desktop + Skill** | **C. Chat trần, không cài gì** |
+Cả ba đường đều cho bạn menu `/` với các skill: `/steuererklaerung`, `/einstieg`,
+`/bescheid-pruefen`, `/krypto-check`, `/steuer-pruefen`, `/broker-profil`. Cái **chỉ** Claude
+Code mới có là bộ lệnh `/plugin ...` để cài, cập nhật và gỡ bằng dòng lệnh — ở Desktop những
+việc đó nằm trong màn hình cài đặt.
+
+| | **A. Claude Code + plugin** | **B. Claude Desktop / claude.ai** | **C. Chat trần, không cài gì** |
 |---|---|---|---|
 | Dùng cho ai | ai đã/sẵn sàng dùng Claude Code (terminal hoặc tab Claude Code trong app) | **đa số người dùng Claude Desktop / claude.ai** | dùng thử nhanh |
-| Cài đặt | 2 lệnh, xong | tải 1 file ZIP lên phần cài đặt | không cần gì |
-| Năm lệnh phụ (`/einstieg`, `/bescheid-pruefen`…) | **Có** | không — hỏi bằng lời là được | không |
-| Có lệnh `/` không | **Có** — cả 6 lệnh plugin | Có — `/steuererklaerung` (skill đã tải lên) | chỉ những skill khác bạn đã có |
+| Yêu cầu gói | Pro, Max, Team, Enterprise | cài plugin: Pro, Max, Team, Enterprise · tải ZIP skill: **mọi gói, kể cả Free** | mọi gói |
+| Cài đặt | 2 lệnh, xong | gói trả phí: thêm marketplace rồi bấm *Install* · gói Free: nén và tải lên 1 ZIP mỗi skill | không cần gì |
+| Sáu lệnh `/` (`/einstieg`, `/steuererklaerung`…) | **Có** — cài là có sẵn cả 6 | **Có cả 6** nếu cài plugin; đi đường ZIP thì có đúng những skill bạn tải lên | không |
 | Chạy được script tính toán | Có | Có (phải bật code execution) | **Không** |
 | Đọc PDF, OCR, FIFO, xuất CSV ELSTER | Có | Có | Không |
 | Độ chính xác | đầy đủ | đầy đủ | **chỉ ước lượng thô — đừng nộp** |
 
-**Khuyến nghị:** nếu bạn chỉ dùng Claude Desktop → **cách B**. Nó cho kết quả y hệt cách A,
-chỉ khác là bạn nói bằng câu chữ bình thường thay vì gõ lệnh.
+**Khuyến nghị:** chỉ dùng Claude Desktop → **cách B**; có gói trả phí thì cài bằng
+marketplace, đừng nén ZIP — ít việc hơn mà lại đủ cả sáu lệnh. Kết quả y hệt cách A.
 
 ---
 
@@ -131,9 +135,10 @@ Trong chat thì gõ `/plugin ...`; ngoài terminal thì `claude plugin ...` — 
 ### Ở Claude Desktop thì sao?
 
 Các lệnh `/plugin ...` chỉ chạy trong **Claude Code** — kể cả khi Claude Code nằm trong app
-Desktop. **Cửa sổ chat thường của Claude Desktop không thêm được marketplace**, vì nó không
-có hệ thống plugin; menu `/` ở đó là danh sách **skill**, không phải plugin. Ở đó dùng
-[cách B](#5-cách-b--claude-desktop--skill).
+Desktop. Nhưng **cửa sổ chat thường của Claude Desktop và claude.ai vẫn thêm được
+marketplace** — bằng nút, không bằng lệnh: `Customize` → `Plugins` → `Personal plugins` →
+`+` → `Add marketplace` → `Add from a repository`. Các bước đầy đủ ở
+[cách B](#5-cách-b--claude-desktop--claudeai).
 
 Nối repo vào một **Project** cũng không thay thế được: Claude sẽ **đọc** được mã nguồn dưới
 dạng văn bản, nhưng các script không nằm trong sandbox chạy code, nên không chạy được. Nối
@@ -141,10 +146,11 @@ Project hợp cho việc đọc và sửa mã nguồn, không phải để dùng
 
 ---
 
-## 5. Cách B — Claude Desktop + Skill
+## 5. Cách B — Claude Desktop / claude.ai
 
-Claude Desktop và claude.ai không cài được *plugin*, nhưng cài được **Skill** — cùng một
-bộ não, chỉ khác cách gọi. Có trên mọi gói: Free, Pro, Max, Team, Enterprise.
+Cửa sổ chat thường của Claude Desktop và claude.ai **cài được chính plugin này** (gói trả
+phí), hoặc **tải lên từng Skill** dạng ZIP (mọi gói, kể cả Free). Cùng một bộ não, chỉ khác
+cách đưa vào.
 
 ### Bước 1 — Bật code execution
 
@@ -153,10 +159,27 @@ bật trong `Organization settings` → `Skills`).
 
 **Không bật thì plugin không tính được gì** — nó cần chạy Python để đọc PDF và tính thuế.
 
-### Bước 2 — Tạo file ZIP của skill
+### Bước 2 — Cài plugin từ marketplace (gói Pro, Max, Team, Enterprise)
 
-Tải repo này về (nút `Code` → `Download ZIP` trên GitHub, rồi giải nén), sau đó đóng gói
-**đúng thư mục `steuererklaerung`**:
+1. Mở **`Customize`** ở thanh bên → tab **`Plugins`**.
+2. Ở phần **`Personal plugins`** bấm **`+`** → **`Add marketplace`** →
+   **`Add from a repository`**.
+3. Điền `truongtud/steuererklaerung-de` (hoặc URL git đầy đủ
+   `https://github.com/truongtud/steuererklaerung-de`) → `Add` → `Done`.
+4. Marketplace `steuer-de` hiện ra; bấm **`Install`** ở plugin `steuer-de` và bật nó lên.
+
+Xong — gõ `/` trong ô chat là thấy cả sáu skill. **Cài được cách này thì bỏ qua bước 3**,
+không cần nén ZIP gì cả.
+
+> Trong chat, plugin chỉ dùng phần **skill**; hook và sub-agent chỉ chạy trong Cowork —
+> plugin này không dùng cái nào nên không thiếu gì. Plugin cài trong app Desktop **không tự
+> đồng bộ sang claude.ai**: muốn có ở cả hai thì thêm marketplace ở cả hai nơi.
+
+### Bước 3 — Gói Free: tải Skill lên dạng ZIP
+
+Gói Free không cài được plugin, nhưng tải **Skill** lên thì được. Tải repo này về (nút
+`Code` → `Download ZIP` trên GitHub, rồi giải nén), sau đó đóng gói **đúng thư mục
+`steuererklaerung`**:
 
 **macOS / Linux:**
 
@@ -173,10 +196,8 @@ zip -r steuererklaerung.zip steuererklaerung \
 > Quan trọng: bên trong file ZIP phải là **thư mục `steuererklaerung/`**, và ngay trong đó
 > có file `SKILL.md`. Nén nhầm cấp là Claude sẽ không nhận.
 
-### Bước 3 — Tải lên
-
-`Settings` → `Customize` → `Skills` → nút `+` → `Create skill` → **`Upload a skill`** → chọn
-file ZIP vừa tạo → bật skill lên.
+Rồi tải lên: `Settings` → `Customize` → `Skills` → nút `+` → `Create skill` →
+**`Upload a skill`** → chọn file ZIP vừa tạo → bật skill lên.
 
 ### Bước 4 — Gọi skill
 
@@ -185,10 +206,6 @@ Từ đây có hai cách gọi, cách nào cũng được:
 - **Gõ `/`** trong ô chat rồi chọn skill trong danh sách — tên hiện ra là tên của skill,
   tức `steuererklaerung`.
 - **Chỉ cần nói bằng lời thường** — skill tự kích hoạt khi thấy nhắc tới thuế.
-
-Điều bạn **không** có ở đây là năm lệnh phụ của plugin (`/einstieg`, `/bescheid-pruefen` …):
-chúng là skill riêng trong plugin và cần các script của skill chính, nên không tải lên
-rời được. Nhưng không mất gì cả — cứ hỏi thẳng bằng lời, skill chính làm hết.
 
 Dù gọi bằng cách nào thì cũng **đính kèm giấy tờ** vào tin nhắn:
 
@@ -205,10 +222,40 @@ Skill có sẵn phương án dự phòng cho đúng tình huống này: nó sẽ
 trạng hôn nhân, con cái, thuế nhà thờ, tài khoản đầu tư, crypto, trợ cấp, hoá đơn thợ và chi
 phí bệnh tật — rồi in ra danh sách giấy tờ. Kết quả giống hệt `/einstieg`.
 
+### Bước 5 (chỉ cho đường ZIP) — Năm skill phụ
+
+Cài bằng marketplace ở bước 2 thì đã có sẵn cả sáu, bỏ qua phần này.
+
+Năm lệnh phụ `/einstieg`, `/bescheid-pruefen`, `/krypto-check`, `/steuer-pruefen`,
+`/broker-profil` bản thân cũng là skill, nằm ngay cạnh skill chính trong
+`plugins/steuer-de/skills/`. Muốn thấy chúng trong menu `/` của Desktop thì nén **từng thư
+mục một** thành ZIP riêng rồi tải lên đúng như bước 2 và bước 3:
+
+```bash
+cd steuererklaerung-de/plugins/steuer-de/skills
+for s in einstieg bescheid-pruefen krypto-check steuer-pruefen broker-profil; do
+    zip -r "$s.zip" "$s"
+done
+```
+
+Mỗi skill trong đó chỉ có một file `SKILL.md` nên ZIP rất nhẹ. Hai lưu ý:
+
+- **Phải tải skill chính `steuererklaerung` lên trước.** Năm skill này không tự tính gì —
+  chúng dùng script nằm trong skill chính.
+- Bên trong chúng trỏ tới script bằng đường dẫn của plugin
+  (`plugins/steuer-de/skills/steuererklaerung/scripts`), đường dẫn đó không tồn tại trong
+  Desktop. Claude thường tự tìm sang thư mục của skill chính; nếu nó báo không thấy file,
+  chỉ cần nhắc „script nằm trong skill steuererklaerung".
+
+Không muốn vướng mấy chuyện đó thì cứ bỏ qua bước này — hỏi thẳng bằng lời, skill chính
+làm hết.
+
 ### Cập nhật bản mới
 
-Skill đã tải lên **không tự cập nhật**. Có bản mới thì tạo lại ZIP và tải lên đè, hoặc xoá
-skill cũ rồi tải bản mới.
+- **Cài bằng marketplace:** marketplace lấy từ repo GitHub. Không thấy bản mới thì gỡ
+  marketplace (nút menu → `Remove`) rồi thêm lại đúng như bước 2.
+- **Tải ZIP:** skill đã tải lên **không tự cập nhật** — tạo lại ZIP và tải lên đè, hoặc xoá
+  skill cũ rồi tải bản mới.
 
 ---
 
@@ -227,7 +274,7 @@ lượng thô**. Dùng để hiểu tình hình thì được; **đừng lấy c
 
 ### Bước 1: Hỏi xem cần giấy tờ gì
 
-| Cách A | Cách B |
+| Gõ lệnh | Hoặc nói bằng lời |
 |---|---|
 | `/einstieg 2024` | „Tôi cần chuẩn bị giấy tờ gì cho tờ khai thuế 2024?" |
 
@@ -260,7 +307,7 @@ Bỏ tất cả vào chung một chỗ. PDF là đủ, bản scan cũng được
 
 ### Bước 3: Đưa hết cho Claude
 
-| Cách A | Cách B |
+| Gõ lệnh | Hoặc nói bằng lời |
 |---|---|
 | `/steuererklaerung 2024` + đính kèm file | đính kèm file + „Làm tờ khai thuế 2024 giúp tôi" |
 
@@ -300,7 +347,7 @@ thuế tăng hay giảm, kèm ước lượng độ lớn nếu suy ra được.
 
 Vài tuần sau khi nộp, Sở thuế gửi *Steuerbescheid* về. Đưa nó cho Claude:
 
-| Cách A | Cách B |
+| Gõ lệnh | Hoặc nói bằng lời |
 |---|---|
 | `/bescheid-pruefen bescheid.pdf` | đính kèm + „Kiểm tra giúp tôi giấy báo thuế này so với bản tính trước đó" |
 
@@ -312,7 +359,7 @@ nghỉ), và soạn sẵn đơn *Einspruch* nếu cần.
 
 ## 10. Bảng lệnh đầy đủ
 
-| Lệnh (cách A) | Nói gì nếu dùng cách B | Để làm gì |
+| Lệnh | Nói gì nếu không muốn gõ lệnh | Để làm gì |
 |---|---|---|
 | `/einstieg` | „Tôi cần giấy tờ gì?" | **bắt đầu ở đây** — hỏi vài câu, ra danh sách giấy tờ |
 | `/steuererklaerung` | „Làm tờ khai thuế 2024 giúp tôi" | toàn bộ quy trình: đọc, tính, xuất file, dẫn qua ELSTER |
@@ -327,7 +374,8 @@ nghỉ), và soạn sẵn đơn *Einspruch* nếu cần.
 
 | Hiện tượng | Nguyên nhân & cách xử lý |
 |---|---|
-| Gõ `/einstieg` ở Desktop không ra gì | Menu `/` của Desktop chỉ liệt kê **skill đã tải lên**; `/einstieg` là lệnh phụ của plugin, chỉ có trong Claude Code. Ở Desktop gõ `/steuererklaerung` hoặc hỏi thẳng bằng lời |
+| Gõ `/einstieg` ở Desktop không ra gì | Menu `/` chỉ liệt kê skill **đang bật**. Cài plugin (bước 2 của cách B) thì có đủ sáu; đi đường ZIP thì phải tải riêng skill `einstieg` lên. Chưa làm thì hỏi thẳng bằng lời |
+| Trong `Customize` không có tab `Plugins` | Plugin chỉ có ở gói trả phí (Pro, Max, Team, Enterprise). Gói Free đi đường ZIP ở bước 3. Bản Team/Enterprise thì admin có thể đã khoá |
 | Đã tải skill lên mà `/` không thấy | Skill chưa được bật, hoặc phải mở lại cuộc chat. Kiểm tra ở `Settings` → `Customize` → `Skills` |
 | Đã cài plugin mà vẫn không thấy lệnh | Plugin chỉ có hiệu lực ở **phiên mới** — mở chat mới |
 | Cài bản mới mà vẫn là bản cũ | Lệnh update so *số phiên bản*, không so nội dung → chạy `/plugin marketplace update steuer-de` trước |

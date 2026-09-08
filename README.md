@@ -171,8 +171,10 @@ sich der Hauptskill von selbst.
 | `/bescheid-pruefen [datei]` | den Steuerbescheid gegen den eigenen Report halten, Einspruchsfrist rechnen, Einspruch entwerfen |
 
 Falls ein Name schon belegt ist, funktioniert immer die lange Form, etwa
-`/steuer-de:steuererklaerung`. Die Befehle starten nur, wenn **du** sie aufrufst
-— Claude startet sie nicht von sich aus.
+`/steuer-de:steuererklaerung`. Die fünf schlanken Einstiege starten nur, wenn **du** sie
+aufrufst (`disable-model-invocation`). Der Hauptskill `/steuererklaerung` meldet sich
+dagegen auch von selbst, sobald es im Gespräch um Steuererklärung, ELSTER oder
+Krypto-Steuer geht.
 
 **Ein Steuerjahr durchrechnen**
 
@@ -284,14 +286,12 @@ Netz. Ohne `docling` braucht das Plugin überhaupt keine Netzverbindung.
 
 ## Installation
 
+### In Claude Code
+
 ```
 /plugin marketplace add truongtud/steuererklaerung-de
 /plugin install steuer-de@steuer-de
 ```
-
-Danach löst der Skill automatisch aus, sobald es um Steuererklärung, Einkommensteuer,
-Krypto-Steuer, ELSTER, Anlage N/KAP/SO/V, Freigrenze, Termingeschäfte oder Verlustvortrag
-geht.
 
 Zum Ausprobieren oder Weiterentwickeln geht es auch ohne GitHub — geklont oder entpackt:
 
@@ -299,6 +299,20 @@ Zum Ausprobieren oder Weiterentwickeln geht es auch ohne GitHub — geklont oder
 /plugin marketplace add ./pfad/zu/steuererklaerung-de
 /plugin install steuer-de@steuer-de
 ```
+
+### In Claude Desktop und auf claude.ai (Chat-Tab)
+
+Dort gibt es kein `/plugin`-Kommando, dasselbe Plugin lässt sich aber über die Oberfläche
+einbinden: **Customize → Plugins → Personal plugins → `+` → Add marketplace → Add from a
+repository**, dort `truongtud/steuererklaerung-de` eintragen und anschließend `steuer-de`
+installieren. Die sechs Skills stehen danach im `/`-Menü. Plugins setzen einen bezahlten
+Tarif voraus (Pro, Max, Team, Enterprise) — auf dem Free-Tarif lädt man stattdessen den
+Ordner `plugins/steuer-de/skills/steuererklaerung` als ZIP unter **Customize → Skills**
+hoch; der ausführliche Weg dafür steht in [README.vi.md](README.vi.md).
+
+Danach löst der Skill automatisch aus, sobald es um Steuererklärung, Einkommensteuer,
+Krypto-Steuer, ELSTER, Anlage N/KAP/SO/V, Freigrenze, Termingeschäfte oder Verlustvortrag
+geht.
 
 Voraussetzung ist eine Python-3.10-Umgebung mit aktivierter Code-Ausführung. Für den
 PDF-Export zusätzlich `fpdf2`, für den PDF-Import `pdfplumber`/`pymupdf`, für gescannte PDFs
@@ -358,6 +372,7 @@ skills/steuererklaerung/
 ├── scripts/
 │   ├── steuerlib.py            Zahlenlogik; liest die Steuerwerte aus der JSON
 │   ├── fetch_steuerwerte.py    holt § 32a EStG / § 3 SolZG (Pflege, nicht Pipeline)
+│   ├── fetch_elster_zeilen.py  Zeilennummern aus dem amtlichen Vordruck-PDF (Pflege, ohne Netz)
 │   ├── pruefe_bescheid.py      Steuerbescheid gegen den Report, Einspruchsfrist
 │   ├── neue_steuerdaten.py     Startdatei + Unterlagen-Checkliste (/einstieg)
 │   ├── importiere_unterlagen.py alle Unterlagen einsortieren (ein Befehl)
@@ -373,6 +388,7 @@ skills/steuererklaerung/
 │   ├── parse_inputs.py         CSV → kanonisches Transaktionsschema
 │   ├── krypto_fifo.py          FIFO-Engine § 23 / § 22 Nr. 3
 │   ├── build_taxreport.py      Anlagen, Tarif, Verlusttöpfe, ELSTER-Mapping
+│   ├── uebertrage_verlustvortrag.py  Verlustvortrag ins Folgejahr übernehmen
 │   └── export_report.py        HTML / PDF / ELSTER
 └── tests/                      24 Dateien
 ```
@@ -426,6 +442,7 @@ einzeln lauffähig, wenn nur ein Bereich interessiert:
 | [`test_steuerwerte_json.py`](plugins/steuer-de/skills/steuererklaerung/tests/test_steuerwerte_json.py) | Vollständigkeit der `steuerwerte.json` — und dass die Tabellen in `steuerwerte.md` **Zelle für Zelle dasselbe sagen** |
 | [`test_fetch_steuerwerte.py`](plugins/steuer-de/skills/steuererklaerung/tests/test_fetch_steuerwerte.py) | Gesetzestext → Zahlen, an echten Seitenausschnitten; ohne Netz |
 | [`test_beispiel.py`](plugins/steuer-de/skills/steuererklaerung/tests/test_beispiel.py) | das eingecheckte `beispiel/` gegen das, was der Code heute erzeugt |
+| [`test_skill_kopf.py`](plugins/steuer-de/skills/steuererklaerung/tests/test_skill_kopf.py) | der YAML-Kopf jeder `SKILL.md` parst — ein unquotierter Doppelpunkt macht einen Skill unbenutzbar |
 
 CI läuft bei jedem Push auf **Python 3.10 bis 3.14**, dazu ein Vorschau-Lauf auf der
 3.15-Beta, der fehlschlagen darf ([Workflow](.github/workflows/tests.yml)).
